@@ -14,12 +14,13 @@ after(async () => {
   servidor?.close();
 });
 
-async function abrir(html) {
+async function abrir(html, pagina_ = 'vacia') {
   pagina = await navegador.newPage();
   errores = [];
   pagina.on('pageerror', (e) => errores.push(e.message));
   const { port } = servidor.address();
-  await pagina.goto(`http://127.0.0.1:${port}/test/vacia.html`);
+  pagina.on('console', (m) => { if (/Content Security Policy/.test(m.text())) errores.push(m.text()); });
+  await pagina.goto(`http://127.0.0.1:${port}/test/${pagina_}.html`);
   await pagina.evaluate(async (html) => {
     document.body.innerHTML = html;
     await import('/selector-nocturno.js');
@@ -121,5 +122,23 @@ test('se puede importar en Node (SSR) sin romper', async () => {
 
 test('sin errores en la consola', async () => {
   await abrir('<selector-nocturno></selector-nocturno>');
+  assert.deepEqual(errores, []);
+});
+
+test('anda con una política de contenido estricta, sin estilos en línea', async () => {
+  const s = await abrir('<selector-nocturno noche></selector-nocturno>', 'estricta');
+  const lugares = await s.evaluate((e) => {
+    const r = e.shadowRoot;
+    const tam = parseFloat(getComputedStyle(e).fontSize);
+    const en = (el) => [parseFloat(getComputedStyle(el).left) / tam, parseFloat(getComputedStyle(el).top) / tam];
+    return {
+      conStyle: r.querySelectorAll('[style]').length,
+      estrella: en(r.querySelector('.estrellas i')),
+      crater: [...en(r.querySelector('.luna i')), parseFloat(getComputedStyle(r.querySelector('.luna i')).width) / tam],
+    };
+  });
+  assert.equal(lugares.conStyle, 0);
+  assert.deepEqual(lugares.estrella.map((n) => +n.toFixed(2)), [1.4, 1.2]);
+  assert.deepEqual(lugares.crater.map((n) => +n.toFixed(2)), [0.55, 1.15, 1.1]);
   assert.deepEqual(errores, []);
 });

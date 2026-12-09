@@ -14,6 +14,8 @@ React, Vue, Angular, Svelte, Astro o cualquier proyecto web.
   Si el sistema pide menos movimiento, cambia sin animar.
 - **Aislado:** sus estilos viven dentro del componente (Shadow DOM) y no chocan con los de tu
   página.
+- **Seguro con políticas estrictas:** no usa estilos en línea, así que anda en páginas cuya
+  política de contenido (CSP) no permite `'unsafe-inline'` en `style-src`.
 - **Personalizable:** el tamaño se cambia con `font-size`; los colores, el borde y la
   duración, con variables CSS.
 - **Funciona en formularios:** con `name`, se envía igual que una casilla de verificación.

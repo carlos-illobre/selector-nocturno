@@ -234,15 +234,22 @@ const ESTRELLAS = [                                   // [x, y, brillo?, escala?
 ];
 const CRATERES = [[.55, 1.15, 1.1], [1.55, .45, .7], [2.05, 1.75, .75]];  // [x, y, diámetro]
 
+/* Dónde va cada estrella y cada cráter, como reglas de la hoja del componente y no como atributos
+   style en el marcado: así anda también en páginas cuya política de contenido no permite estilos en
+   línea (style-src sin 'unsafe-inline'). */
+const LUGARES = [
+  ...ESTRELLAS.map(([x, y, , s = 1], n) => `.estrellas i:nth-child(${n + 1}) { --x: ${x}em; --y: ${y}em; --s: ${s}; }`),
+  ...CRATERES.map(([x, y, d], n) => `.luna i:nth-child(${n + 1}) { --x: ${x}em; --y: ${y}em; --d: ${d}em; }`),
+].join('\n');
+
 const MARCADO = `
   <button type="button" role="switch" part="boton">
     <span class="cielo">
       <span class="halos"></span>
-      <span class="estrellas">${ESTRELLAS.map(([x, y, brillo, s = 1]) =>
-        `<i ${brillo ? 'class="brillo" ' : ''}style="--x:${x}em;--y:${y}em;--s:${s}"></i>`).join('')}</span>
+      <span class="estrellas">${ESTRELLAS.map(([, , brillo]) =>
+        `<i${brillo ? ' class="brillo"' : ''}></i>`).join('')}</span>
       <span class="nubes"><span class="nube fondo"></span><span class="nube frente"></span></span>
-      <span class="perilla"><span class="luna">${CRATERES.map(([x, y, d]) =>
-        `<i style="--x:${x}em;--y:${y}em;--d:${d}em"></i>`).join('')}</span></span>
+      <span class="perilla"><span class="luna">${'<i></i>'.repeat(CRATERES.length)}</span></span>
     </span>
   </button>
 `;
@@ -253,7 +260,7 @@ let recursos;
 function compartidos() {
   if (!recursos) {
     const hoja = new CSSStyleSheet();
-    hoja.replaceSync(ESTILOS);
+    hoja.replaceSync(ESTILOS + LUGARES);
     const molde = document.createElement('template');
     molde.innerHTML = MARCADO;
     recursos = { hoja, molde };

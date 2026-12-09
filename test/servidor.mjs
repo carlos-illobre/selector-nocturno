@@ -14,7 +14,11 @@ export function servir(puerto = 0) {
     if (!archivo.startsWith(raiz)) { respuesta.writeHead(403).end(); return; }
     try {
       const cuerpo = await readFile(archivo);
-      respuesta.writeHead(200, { 'content-type': tipos[extname(archivo)] ?? 'application/octet-stream' }).end(cuerpo);
+      const cabeceras = { 'content-type': tipos[extname(archivo)] ?? 'application/octet-stream' };
+      // Una página con la política de contenido más estricta, para probar que el componente no
+      // necesita estilos en línea.
+      if (ruta === '/test/estricta.html') cabeceras['content-security-policy'] = "default-src 'self'; style-src 'self'";
+      respuesta.writeHead(200, cabeceras).end(cuerpo);
     } catch {
       respuesta.writeHead(404).end('No encontrado');
     }
